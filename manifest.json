@@ -1,0 +1,10 @@
+{
+  "type": "preload-native",
+  "name": "WebBlock",
+  "author": "WebBlock",
+  "version": "0.1.0",
+  "entry": "libwebblock.so",
+  "minecraft_versions": [],
+  "overwrite_files": [],
+  "overwrite_folders": []
+}
