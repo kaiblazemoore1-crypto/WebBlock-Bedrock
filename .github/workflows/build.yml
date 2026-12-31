@@ -1,0 +1,54 @@
+name: Build WebBlock
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+
+jobs:
+  android-arm64:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and CMake
+        run: |
+          sdkmanager "ndk;28.2.13676358" "cmake;3.31.6" "platforms;android-35"
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \\
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \\
+            -DANDROID_ABI=arm64-v8a \\
+            -DANDROID_PLATFORM=26 \\
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel 2
+
+      - name: Package LeviLauncher mod
+        run: |
+          mkdir -p dist/WebBlock
+          cp manifest.json dist/WebBlock/manifest.json
+          cp build/libwebblock.so dist/WebBlock/libwebblock.so
+          cd dist
+          zip -r WebBlock-arm64-v0.1.0.levipack WebBlock
+
+      - name: Upload .levipack
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebBlock-arm64-levipack
+          path: dist/WebBlock-arm64-v0.1.0.levipack
+          if-no-files-found: error
